@@ -5,6 +5,7 @@ name: Test images (fork only)
 on:
   push:
     branches: [test-both-fixes]
+    paths-ignore: ['.github/**']
 
 permissions:
   contents: read
