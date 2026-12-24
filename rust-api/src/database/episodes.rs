@@ -403,6 +403,16 @@ impl DatabasePool {
         })
     }
 
+    /// An episode's title, if the episode exists.
+    pub async fn get_episode_title(&self, episode_id: i32) -> AppResult<Option<String>> {
+        Ok(dialect_match!(self, {
+            pg(pool) => q::query_scalar::<String>(r#"SELECT episodetitle FROM "Episodes" WHERE episodeid = $1"#)
+                .bind(episode_id).fetch_optional(pool).await?,
+            mysql(pool) => sqlx::query_scalar::<_, String>("SELECT EpisodeTitle FROM Episodes WHERE EpisodeID = ?")
+                .bind(episode_id).fetch_optional(pool).await?,
+        }))
+    }
+
     // Check if episode exists in database - matches Python check_episode_exists function
     pub async fn check_episode_exists(&self, user_id: i32, episode_title: &str, episode_url: &str) -> AppResult<bool> {
         dialect_match!(self, {

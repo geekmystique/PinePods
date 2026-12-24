@@ -34,6 +34,8 @@ struct BackendTaskInfo {
     pub updated_at: String,
     pub result: Option<serde_json::Value>,
     #[serde(default)]
+    pub episode_title: Option<String>,
+    #[serde(default)]
     pub completed_at: Option<String>,
     #[serde(default)]
     pub art_url: Option<String>,
@@ -109,6 +111,10 @@ impl From<BackendTaskInfo> for TaskProgress {
                     }
                 }
             }
+        }
+
+        if let Some(title) = &backend_task.episode_title {
+            details.insert("episode_title".to_string(), title.clone());
         }
 
         // Add status message if available
