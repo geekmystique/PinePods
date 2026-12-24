@@ -1,0 +1,63 @@
+name: Test images (fork only)
+
+# Builds this branch's PinePods and pinepods-ai images for a test server:
+#   ghcr.io/<owner>/pinepods:test and ghcr.io/<owner>/pinepods-ai:test
+on:
+  push:
+    branches: [test-both-fixes]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: test-images
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [pinepods, pinepods-ai]
+        arch: [amd64, arm64]
+        include:
+          - { image: pinepods, arch: amd64, context: ., file: dockerfile }
+          - { image: pinepods, arch: arm64, context: ., file: dockerfile-arm }
+          - { image: pinepods-ai, context: pinepods-ai, file: pinepods-ai/Dockerfile }
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:test-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        run: |
+          docker build -t "$IMAGE" -f "${{ matrix.file }}" \
+            --build-arg PINEPODS_VERSION=0.9.3-test \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            "${{ matrix.context }}"
+      - name: Push
+        run: docker push "$IMAGE"
+
+  tag:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [pinepods, pinepods-ai]
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:test
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Combine both architectures under one tag
+        run: docker buildx imagetools create -t "$IMAGE" "$IMAGE-amd64" "$IMAGE-arm64"
