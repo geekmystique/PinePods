@@ -335,6 +335,7 @@ async fn a_task_shows_the_episode_and_each_stage_it_goes_through() {
             continue;
         }
         assert_eq!(update.details["episode_title"], "Episode 1");
+        assert_eq!(update.details["podcast_name"], format!("AI Show {}", s.app.tag));
         if update.completed_at.is_some() {
             break;
         }

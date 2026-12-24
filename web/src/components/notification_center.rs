@@ -602,6 +602,7 @@ pub fn notification_center() -> Html {
             .and_then(|d| d.get("episode_title").or_else(|| d.get("item_title")))
             .cloned()
             .unwrap_or_else(|| type_label(&task.r#type));
+        let podcast = task.details.as_ref().and_then(|d| d.get("podcast_name")).cloned();
         let sub = task.sub_line();
         let id = task.task_id.clone();
         let on_dismiss = dismiss_task.clone();
@@ -619,6 +620,9 @@ pub fn notification_center() -> Html {
                     }
                 </span>
                 <div class="nc-main-col">
+                    if let Some(podcast) = podcast {
+                        <div class="nc-line2 nc-podcast">{ podcast }</div>
+                    }
                     <div class="nc-line1">{ title }</div>
                     <div class="nc-line2 nc-wrap">
                         <span>{ type_label(&task.r#type) }</span>

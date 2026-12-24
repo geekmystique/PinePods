@@ -352,7 +352,7 @@ impl TaskManager {
         Ok(task_id)
     }
 
-    /// Create a task titled with an episode's name.
+    /// Create a task that shows an episode's and podcast's names.
     pub async fn create_episode_task(
         &self,
         task_type: String,
@@ -400,8 +400,10 @@ impl TaskManager {
         item_id: Option<i32>,
         mut details: serde_json::Value,
     ) -> TaskUpdate {
-        if let (Some(title), None) = (&task.episode_title, details.get("episode_title")) {
-            details["episode_title"] = serde_json::json!(title);
+        for (key, name) in [("episode_title", &task.episode_title), ("podcast_name", &task.podcast_name)] {
+            if let (Some(name), None) = (name, details.get(key)) {
+                details[key] = serde_json::json!(name);
+            }
         }
         TaskUpdate {
             task_id: task.id.clone(),

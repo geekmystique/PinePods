@@ -816,11 +816,11 @@ impl TaskSpawner {
         .await
     }
 
-    /// Create a task titled with the episode's name.
+    /// Create a task that shows the episode's and podcast's names.
     async fn create_episode_task(&self, task_type: &str, user_id: i32, episode_id: i32) -> AppResult<String> {
-        let title = self.db_pool.get_episode_title(episode_id).await?;
+        let (title, podcast) = self.db_pool.get_episode_and_podcast_name(episode_id, user_id).await?.unzip();
         self.task_manager
-            .create_episode_task(task_type.to_string(), user_id, Some(episode_id), title, None)
+            .create_episode_task(task_type.to_string(), user_id, Some(episode_id), title, podcast.flatten())
             .await
     }
 
